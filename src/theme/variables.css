@@ -1,2 +1,48 @@
-/* For information on how to create your own theme, please refer to:
-http://ionicframework.com/docs/theming/ */
+/* LogiTrack Express — Tema Industrial Oscuro (WCAG 2.1 AA / AAA) */
+
+:root {
+  --ion-color-primary: #38bdf8;
+  --ion-color-primary-rgb: 56, 189, 248;
+  --ion-color-primary-contrast: #0b1120;
+  --ion-color-primary-contrast-rgb: 11, 17, 32;
+  --ion-color-primary-shade: #0284c7;
+  --ion-color-primary-tint: #7dd3fc;
+
+  --ion-color-success: #065f46;
+  --ion-color-success-rgb: 6, 95, 70;
+  --ion-color-success-contrast: #ffffff;
+  --ion-color-success-contrast-rgb: 255, 255, 255;
+  --ion-color-success-shade: #064e3b;
+  --ion-color-success-tint: #047857;
+
+  --ion-color-danger: #991b1b;
+  --ion-color-danger-rgb: 153, 27, 27;
+  --ion-color-danger-contrast: #ffffff;
+  --ion-color-danger-contrast-rgb: 255, 255, 255;
+  --ion-color-danger-shade: #7f1d1d;
+  --ion-color-danger-tint: #b91c1c;
+
+  --ion-color-warning: #facc15;
+  --ion-color-warning-rgb: 250, 204, 21;
+  --ion-color-warning-contrast: #0b1120;
+  --ion-color-warning-contrast-rgb: 11, 17, 32;
+  --ion-color-warning-shade: #eab308;
+  --ion-color-warning-tint: #fde047;
+
+  --ion-background-color: #0b1120;
+  --ion-background-color-rgb: 11, 17, 32;
+
+  --ion-text-color: #f8fafc;
+  --ion-text-color-rgb: 248, 250, 252;
+
+  --ion-toolbar-background: #0f172a;
+  --ion-toolbar-color: #f8fafc;
+
+  --ion-card-background: #131c31;
+  --ion-item-background: transparent;
+  --ion-border-color: #334155;
+
+  --logitrack-surface-bg: #0b1120;
+  --logitrack-card-bg: #131c31;
+  --logitrack-focus-ring: #facc15;
+}

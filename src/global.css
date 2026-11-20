@@ -1,0 +1,36 @@
+/* Estilos globales de accesibilidad WCAG 2.1 AA y ergonomía táctil industrial */
+
+html,
+body,
+#root {
+  background-color: #0b1120;
+  color: #f8fafc;
+  min-height: 100%;
+}
+
+/* Foco visible de alto contraste (WCAG 2.4.7) */
+:focus-visible {
+  outline: 3px solid #facc15;
+  outline-offset: 2px;
+}
+
+ion-button:focus-visible,
+ion-segment-button:focus-visible,
+ion-item-option:focus-visible {
+  outline: 3px solid #facc15;
+  outline-offset: 2px;
+  border-radius: 8px;
+}
+
+ion-searchbar:focus-within {
+  outline: 3px solid #facc15;
+  outline-offset: 2px;
+}
+
+/* Ergonomía táctil mínima de 48x48px en controles interactivos */
+ion-button,
+ion-segment-button,
+button {
+  min-height: 48px;
+  min-width: 48px;
+}
