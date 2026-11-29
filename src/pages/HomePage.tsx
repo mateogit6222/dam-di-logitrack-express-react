@@ -17,6 +17,7 @@ import {
   IonLabel,
   IonList,
   IonPage,
+  IonProgressBar,
   IonSearchbar,
   IonSegment,
   IonSegmentButton,
@@ -26,8 +27,10 @@ import {
 import {
   checkmarkCircleOutline,
   closeCircleOutline,
+  cloudDoneOutline,
   cubeOutline,
   funnelOutline,
+  hardwareChipOutline,
   refreshOutline,
 } from 'ionicons/icons';
 import React, { useCallback, useMemo, useState } from 'react';
@@ -35,11 +38,8 @@ import React, { useCallback, useMemo, useState } from 'react';
 import { PackageCard } from '../components/PackageCard';
 import { useDebouncedValue } from '../hooks/useDebouncedValue';
 import { usePackages } from '../hooks/usePackages';
-import type {
-  PackageStatus,
-  PackageStatusChangeEvent,
-  PriorityFilter,
-} from '../models/package.model';
+import type { PackageStatus, PackageStatusChangeEvent, PriorityFilter } from '../models/package.model';
+import { filterPackages } from '../services/package.service';
 
 import './HomePage.css';
 
@@ -54,35 +54,29 @@ const PRIORITY_FILTER_OPTIONS: readonly {
 ];
 
 function isPriorityFilter(value: unknown): value is PriorityFilter {
-  return (
-    value === 'ALL' ||
-    value === 'CRITICAL' ||
-    value === 'STANDARD' ||
-    value === 'LOW'
-  );
+  return value === 'ALL' || value === 'CRITICAL' || value === 'STANDARD' || value === 'LOW';
 }
 
 const HomePage: React.FC = () => {
-  const { packages, updatePackageStatus, resetPackages } = usePackages();
+  const {
+    packages,
+    isLoading,
+    errorMessage,
+    dataSource,
+    isSupabaseConfigured,
+    updatePackageStatus,
+    reloadPackages,
+    resetPackages,
+  } = usePackages();
   const [searchQuery, setSearchQuery] = useState<string>('');
-  const [selectedPriority, setSelectedPriority] =
-    useState<PriorityFilter>('ALL');
+  const [selectedPriority, setSelectedPriority] = useState<PriorityFilter>('ALL');
 
   const debouncedQuery = useDebouncedValue(searchQuery, 250);
 
-  const filteredPackages = useMemo(() => {
-    const normalizedQuery = debouncedQuery.trim().toUpperCase();
-
-    return packages.filter((pkg) => {
-      const matchesPriority =
-        selectedPriority === 'ALL' || pkg.priority === selectedPriority;
-      const matchesTracking =
-        normalizedQuery.length === 0 ||
-        pkg.trackingCode.toUpperCase().includes(normalizedQuery);
-
-      return matchesPriority && matchesTracking;
-    });
-  }, [packages, debouncedQuery, selectedPriority]);
+  const filteredPackages = useMemo(
+    () => filterPackages(packages, debouncedQuery, selectedPriority),
+    [packages, debouncedQuery, selectedPriority],
+  );
 
   const statusSummary = useMemo(() => {
     let inTransit = 0;
@@ -109,26 +103,20 @@ const HomePage: React.FC = () => {
     [updatePackageStatus],
   );
 
-  const handleSearchInput = useCallback(
-    (event: IonSearchbarCustomEvent<SearchbarInputEventDetail>): void => {
-      setSearchQuery(event.detail.value ?? '');
-    },
-    [],
-  );
+  const handleSearchInput = useCallback((event: IonSearchbarCustomEvent<SearchbarInputEventDetail>): void => {
+    setSearchQuery(event.detail.value ?? '');
+  }, []);
 
   const handleSearchClear = useCallback((): void => {
     setSearchQuery('');
   }, []);
 
-  const handlePriorityChange = useCallback(
-    (event: IonSegmentCustomEvent<SegmentChangeEventDetail>): void => {
-      const nextValue = event.detail.value;
-      if (isPriorityFilter(nextValue)) {
-        setSelectedPriority(nextValue);
-      }
-    },
-    [],
-  );
+  const handlePriorityChange = useCallback((event: IonSegmentCustomEvent<SegmentChangeEventDetail>): void => {
+    const nextValue = event.detail.value;
+    if (isPriorityFilter(nextValue)) {
+      setSelectedPriority(nextValue);
+    }
+  }, []);
 
   const handleResetFilters = useCallback((): void => {
     setSearchQuery('');
@@ -138,15 +126,15 @@ const HomePage: React.FC = () => {
   const handleResetAll = useCallback((): void => {
     setSearchQuery('');
     setSelectedPriority('ALL');
+    if (isSupabaseConfigured) {
+      void reloadPackages();
+      return;
+    }
     resetPackages();
-  }, [resetPackages]);
+  }, [isSupabaseConfigured, reloadPackages, resetPackages]);
 
   const handleSlidingAction = useCallback(
-    (
-      event: React.MouseEvent<HTMLIonItemOptionElement>,
-      id: string,
-      newStatus: PackageStatus,
-    ): void => {
+    (event: React.MouseEvent<HTMLIonItemOptionElement>, id: string, newStatus: PackageStatus): void => {
       updatePackageStatus(id, newStatus);
       const slidingItem = event.currentTarget.closest('ion-item-sliding');
       if (slidingItem) {
@@ -156,32 +144,61 @@ const HomePage: React.FC = () => {
     [updatePackageStatus],
   );
 
+  const isCloudSource = dataSource === 'supabase';
+
   return (
     <IonPage className="home-page">
       <IonHeader className="home-header">
         <IonToolbar className="home-toolbar">
           <IonTitle className="home-title">
-            <span className="home-title__content">
+            <h1 className="home-title__content">
               <IonIcon icon={cubeOutline} aria-hidden="true" />
               <span>LogiTrack Express</span>
-            </span>
+            </h1>
           </IonTitle>
           <IonButtons slot="end">
+            <span
+              className={`source-badge ${isCloudSource ? 'source-badge--cloud' : 'source-badge--local'}`}
+              aria-label={
+                isCloudSource ? 'Origen de datos conectado a Supabase Cloud' : 'Origen de datos en memoria local'
+              }
+            >
+              <IonIcon icon={isCloudSource ? cloudDoneOutline : hardwareChipOutline} aria-hidden="true" />
+              <span>{isCloudSource ? 'Supabase Cloud' : 'Modo local'}</span>
+            </span>
+
             <IonButton
               type="button"
               className="reset-button"
               onClick={handleResetAll}
-              aria-label="Restablecer filtros y datos de paquetes"
+              aria-label={
+                isSupabaseConfigured
+                  ? 'Restablecer filtros y recargar paquetes desde Supabase'
+                  : 'Restablecer filtros y datos locales de paquetes'
+              }
             >
               <IonIcon icon={refreshOutline} slot="start" aria-hidden="true" />
-              Reiniciar
+              {isSupabaseConfigured ? 'Sincronizar' : 'Reiniciar'}
             </IonButton>
           </IonButtons>
         </IonToolbar>
+        {isLoading && (
+          <IonProgressBar
+            type="indeterminate"
+            className="sync-progress"
+            aria-label="Cargando paquetes desde Supabase"
+          />
+        )}
       </IonHeader>
 
       <IonContent fullscreen className="home-content">
         <main className="home-container">
+          {errorMessage !== null && (
+            <div className="sync-alert" role="status" aria-live="polite">
+              {errorMessage}
+            </div>
+          )}
+
           <section className="control-panel" aria-label="Filtros y telemetría de cinta transportadora">
             <div className="telemetry-bar" aria-label="Resumen de estados de paquetes">
               <div className="telemetry-chip telemetry-chip--transit">
@@ -203,10 +220,10 @@ const HomePage: React.FC = () => {
                 className="tracking-searchbar"
                 value={searchQuery}
                 debounce={0}
-                placeholder="Buscar por código LTK-XXXX-ES..."
+                placeholder="Buscar por código LTK-XXXX-ES o hub..."
                 inputmode="search"
                 showClearButton="focus"
-                aria-label="Buscar paquete por código de seguimiento"
+                aria-label="Buscar paquete por código de seguimiento o centro de destino"
                 onIonInput={handleSearchInput}
                 onIonClear={handleSearchClear}
               />
@@ -220,11 +237,7 @@ const HomePage: React.FC = () => {
                 aria-label="Filtrar paquetes por prioridad"
               >
                 {PRIORITY_FILTER_OPTIONS.map((option) => (
-                  <IonSegmentButton
-                    key={option.value}
-                    value={option.value}
-                    className="priority-segment__button"
-                  >
+                  <IonSegmentButton key={option.value} value={option.value} className="priority-segment__button">
                     <IonLabel>{option.label}</IonLabel>
                   </IonSegmentButton>
                 ))}
@@ -232,17 +245,13 @@ const HomePage: React.FC = () => {
             </div>
 
             <p className="results-counter" aria-live="polite">
-              Mostrando <strong>{filteredPackages.length}</strong> de{' '}
-              <strong>{packages.length}</strong> paquetes en cinta transportadora
+              Mostrando <strong>{filteredPackages.length}</strong> de <strong>{packages.length}</strong> paquetes en
+              cinta transportadora
             </p>
           </section>
 
           {filteredPackages.length > 0 ? (
-            <IonList
-              className="package-list"
-              lines="none"
-              aria-label="Listado de paquetes filtrados"
-            >
+            <IonList className="package-list" lines="none" aria-label="Listado de paquetes filtrados">
               {filteredPackages.map((pkg) => (
                 <IonItemSliding key={pkg.id} className="package-sliding-item">
                   <IonItemOptions side="start">
@@ -250,24 +259,15 @@ const HomePage: React.FC = () => {
                       className="sliding-option sliding-option--inspect"
                       disabled={pkg.status === 'INSPECTED'}
                       aria-label={`Deslizar para marcar paquete ${pkg.trackingCode} como inspeccionado`}
-                      onClick={(event) =>
-                        handleSlidingAction(event, pkg.id, 'INSPECTED')
-                      }
+                      onClick={(event) => handleSlidingAction(event, pkg.id, 'INSPECTED')}
                     >
-                      <IonIcon
-                        icon={checkmarkCircleOutline}
-                        slot="top"
-                        aria-hidden="true"
-                      />
+                      <IonIcon icon={checkmarkCircleOutline} slot="top" aria-hidden="true" />
                       Inspeccionar
                     </IonItemOption>
                   </IonItemOptions>
 
                   <IonItem className="package-list-item" lines="none">
-                    <PackageCard
-                      packageData={pkg}
-                      onStatusChange={handleStatusChange}
-                    />
+                    <PackageCard packageData={pkg} onStatusChange={handleStatusChange} />
                   </IonItem>
 
                   <IonItemOptions side="end">
@@ -275,15 +275,9 @@ const HomePage: React.FC = () => {
                       className="sliding-option sliding-option--reject"
                       disabled={pkg.status === 'REJECTED'}
                       aria-label={`Deslizar para marcar paquete ${pkg.trackingCode} como rechazado`}
-                      onClick={(event) =>
-                        handleSlidingAction(event, pkg.id, 'REJECTED')
-                      }
+                      onClick={(event) => handleSlidingAction(event, pkg.id, 'REJECTED')}
                     >
-                      <IonIcon
-                        icon={closeCircleOutline}
-                        slot="top"
-                        aria-hidden="true"
-                      />
+                      <IonIcon icon={closeCircleOutline} slot="top" aria-hidden="true" />
                       Rechazar
                     </IonItemOption>
                   </IonItemOptions>
@@ -292,17 +286,11 @@ const HomePage: React.FC = () => {
             </IonList>
           ) : (
             <section className="empty-state" role="status" aria-live="polite">
-              <IonIcon
-                icon={funnelOutline}
-                className="empty-state__icon"
-                aria-hidden="true"
-              />
-              <h2 className="empty-state__title">
-                No se encontraron paquetes con los filtros actuales
-              </h2>
+              <IonIcon icon={funnelOutline} className="empty-state__icon" aria-hidden="true" />
+              <h2 className="empty-state__title">No se encontraron paquetes con los filtros actuales</h2>
               <p className="empty-state__description">
-                Ajusta el código de seguimiento o cambia la prioridad seleccionada
-                para volver a visualizar la cola de clasificación.
+                Ajusta el código de seguimiento, el centro de destino o cambia la prioridad seleccionada para volver a
+                visualizar la cola de clasificación.
               </p>
               <IonButton
                 type="button"

@@ -1,6 +1,7 @@
 export type PackagePriority = 'CRITICAL' | 'STANDARD' | 'LOW';
 export type PackageStatus = 'IN_TRANSIT' | 'INSPECTED' | 'REJECTED';
 export type PriorityFilter = PackagePriority | 'ALL';
+export type PackageDataSource = 'memory' | 'supabase';
 
 export interface WarehousePackage {
   readonly id: string; // UUID único

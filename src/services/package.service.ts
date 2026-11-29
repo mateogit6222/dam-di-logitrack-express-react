@@ -1,4 +1,4 @@
-import type { PackageStatus, WarehousePackage } from '../models/package.model';
+import type { PackageStatus, PriorityFilter, WarehousePackage } from '../models/package.model';
 
 export const INITIAL_PACKAGES: readonly WarehousePackage[] = [
   {
@@ -87,7 +87,23 @@ export function updatePackageStatusImmutable(
   id: string,
   newStatus: PackageStatus,
 ): readonly WarehousePackage[] {
-  return packages.map((pkg) =>
-    pkg.id === id ? { ...pkg, status: newStatus, timestamp: new Date() } : pkg,
-  );
+  return packages.map((pkg) => (pkg.id === id ? { ...pkg, status: newStatus, timestamp: new Date() } : pkg));
+}
+
+export function filterPackages(
+  packages: readonly WarehousePackage[],
+  query: string,
+  priority: PriorityFilter,
+): readonly WarehousePackage[] {
+  const normalizedQuery = query.trim().toUpperCase();
+
+  return packages.filter((pkg) => {
+    const matchesPriority = priority === 'ALL' || pkg.priority === priority;
+    const matchesQuery =
+      normalizedQuery.length === 0 ||
+      pkg.trackingCode.toUpperCase().includes(normalizedQuery) ||
+      pkg.destinationHub.toUpperCase().includes(normalizedQuery);
+
+    return matchesPriority && matchesQuery;
+  });
 }

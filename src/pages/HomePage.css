@@ -16,9 +16,11 @@
 }
 
 .home-title__content {
+  margin: 0;
   display: inline-flex;
   align-items: center;
   gap: 0.5rem;
+  font-size: 1.15rem;
   font-weight: 800;
   letter-spacing: 0.02em;
   color: #f8fafc;
@@ -27,6 +29,46 @@
 .home-title__content ion-icon {
   font-size: 1.4rem;
   color: #38bdf8;
+}
+
+.source-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.35rem 0.65rem;
+  margin-right: 0.5rem;
+  border-radius: 999px;
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  white-space: nowrap;
+}
+
+.source-badge--cloud {
+  background-color: #064e3b;
+  color: #ecfdf5;
+  border: 1px solid #34d399;
+}
+
+.source-badge--local {
+  background-color: #1e293b;
+  color: #f8fafc;
+  border: 1px solid #64748b;
+}
+
+.sync-progress {
+  --background: #1e293b;
+  --progress-background: #38bdf8;
+}
+
+.sync-alert {
+  background-color: #713f12;
+  color: #fefce8;
+  border: 1px solid #facc15;
+  border-radius: 10px;
+  padding: 0.75rem 1rem;
+  font-size: 0.9rem;
+  font-weight: 600;
 }
 
 .reset-button {
@@ -229,6 +271,10 @@
 }
 
 @media (max-width: 560px) {
+  .source-badge span {
+    display: none;
+  }
+
   .telemetry-bar {
     grid-template-columns: 1fr;
   }
