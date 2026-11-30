@@ -1,0 +1,33 @@
+services:
+  logitrack-web-react:
+    build:
+      context: .
+      dockerfile: Dockerfile
+      args:
+        VITE_SUPABASE_URL: "${VITE_SUPABASE_URL:-${SUPABASE_URL:-}}"
+        VITE_SUPABASE_ANON_KEY: "${VITE_SUPABASE_ANON_KEY:-${SUPABASE_ANON_KEY:-}}"
+    container_name: logitrack-web-react
+    ports:
+      - "8080:80"
+    depends_on:
+      localstack:
+        condition: service_healthy
+    restart: unless-stopped
+
+  localstack:
+    # Versión Community fijada (4.4.0) para emular S3 en local sin requerir LOCALSTACK_AUTH_TOKEN
+    image: localstack/localstack:4.4.0
+    container_name: logitrack-react-localstack
+    ports:
+      - "${LOCALSTACK_PORT:-14566}:4566"
+    environment:
+      - SERVICES=s3
+      - DEFAULT_REGION=eu-west-1
+      - AWS_DEFAULT_REGION=eu-west-1
+      - EDGE_PORT=4566
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:4566/_localstack/health"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 15s

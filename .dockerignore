@@ -1,0 +1,14 @@
+node_modules
+.evidencias
+.git
+.gitignore
+dist
+www
+coverage
+playwright-report
+test-results
+blob-report
+.env
+.env.local
+.env.*.local
+npm-debug.log*

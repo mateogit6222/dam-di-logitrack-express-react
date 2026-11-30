@@ -1,0 +1,82 @@
+name: LogiTrack Express React CI/CD
+
+on:
+  push:
+    branches: [main, develop]
+  pull_request:
+    branches: [main, develop]
+
+jobs:
+  verify-build-and-deploy:
+    runs-on: ubuntu-latest
+
+    services:
+      localstack:
+        # Versión Community fijada (4.4.0) para CI reproducible sin LOCALSTACK_AUTH_TOKEN
+        image: localstack/localstack:4.4.0
+        ports:
+          # En CI (Linux) se usa 4566; en local Windows compose.yaml mapea ${LOCALSTACK_PORT:-14566}:4566
+          - 4566:4566
+        env:
+          SERVICES: s3
+          DEFAULT_REGION: eu-west-1
+          AWS_DEFAULT_REGION: eu-west-1
+        options: >-
+          --health-cmd "curl -f http://localhost:4566/_localstack/health"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 10
+
+    steps:
+      - name: Checkout del repositorio
+        uses: actions/checkout@v4
+
+      - name: Configurar Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: 'npm'
+
+      - name: Instalar dependencias reproducibles
+        run: npm ci
+
+      - name: Ejecutar ESLint, typecheck E2E y Prettier
+        run: npm run lint
+
+      - name: Verificación estricta de TypeScript (app y node)
+        run: |
+          npx tsc -p tsconfig.app.json --noEmit
+          npx tsc -p tsconfig.node.json --noEmit
+
+      - name: Ejecutar pruebas unitarias (Vitest)
+        run: npm run test:unit
+
+      - name: Compilar bundle de producción (Vite + robots.txt)
+        env:
+          VITE_SUPABASE_URL: ${{ secrets.VITE_SUPABASE_URL || secrets.SUPABASE_URL }}
+          VITE_SUPABASE_ANON_KEY: ${{ secrets.VITE_SUPABASE_ANON_KEY || secrets.SUPABASE_ANON_KEY }}
+        run: npm run build
+
+      - name: Construir imagen Docker multi-stage
+        env:
+          VITE_SUPABASE_URL: ${{ secrets.VITE_SUPABASE_URL || secrets.SUPABASE_URL }}
+          VITE_SUPABASE_ANON_KEY: ${{ secrets.VITE_SUPABASE_ANON_KEY || secrets.SUPABASE_ANON_KEY }}
+        run: |
+          docker build \
+            --build-arg VITE_SUPABASE_URL="${VITE_SUPABASE_URL:-}" \
+            --build-arg VITE_SUPABASE_ANON_KEY="${VITE_SUPABASE_ANON_KEY:-}" \
+            -t logitrack-express-react:ci .
+
+      - name: Publicar artefacto ./dist en S3 emulado (LocalStack)
+        env:
+          AWS_ACCESS_KEY_ID: test
+          AWS_SECRET_ACCESS_KEY: test
+          AWS_DEFAULT_REGION: eu-west-1
+        run: |
+          aws --endpoint-url=http://localhost:4566 s3 mb s3://logitrack-express-react-artifacts || true
+          aws --endpoint-url=http://localhost:4566 s3 website s3://logitrack-express-react-artifacts \
+            --index-document index.html --error-document index.html
+          aws --endpoint-url=http://localhost:4566 s3 sync ./dist s3://logitrack-express-react-artifacts --delete
+          aws --endpoint-url=http://localhost:4566 s3 ls s3://logitrack-express-react-artifacts/
+          curl -sf http://localhost:4566/logitrack-express-react-artifacts/index.html | head -n 5
+          curl -sf http://localhost:4566/logitrack-express-react-artifacts/robots.txt

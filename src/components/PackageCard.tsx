@@ -1,11 +1,5 @@
 import { IonBadge, IonButton, IonIcon } from '@ionic/react';
-import {
-  checkmarkCircleOutline,
-  closeCircleOutline,
-  locationOutline,
-  scaleOutline,
-  timeOutline,
-} from 'ionicons/icons';
+import { checkmarkCircleOutline, closeCircleOutline, locationOutline, scaleOutline, timeOutline } from 'ionicons/icons';
 import React from 'react';
 
 import type {
@@ -40,10 +34,7 @@ const TIME_FORMATTER = new Intl.DateTimeFormat('es-ES', {
   second: '2-digit',
 });
 
-const PackageCardComponent: React.FC<PackageCardProps> = ({
-  packageData,
-  onStatusChange,
-}) => {
+const PackageCardComponent: React.FC<PackageCardProps> = ({ packageData, onStatusChange }) => {
   const isInspected = packageData.status === 'INSPECTED';
   const isRejected = packageData.status === 'REJECTED';
   const formattedTime = TIME_FORMATTER.format(packageData.timestamp);
@@ -74,14 +65,10 @@ const PackageCardComponent: React.FC<PackageCardProps> = ({
         </div>
 
         <div className="package-card__badges">
-          <IonBadge
-            className={`package-badge package-badge--priority-${packageData.priority.toLowerCase()}`}
-          >
+          <IonBadge className={`package-badge package-badge--priority-${packageData.priority.toLowerCase()}`}>
             Prioridad: {PRIORITY_LABELS[packageData.priority]}
           </IonBadge>
-          <IonBadge
-            className={`package-badge package-badge--status-${packageData.status.toLowerCase()}`}
-          >
+          <IonBadge className={`package-badge package-badge--status-${packageData.status.toLowerCase()}`}>
             {STATUS_LABELS[packageData.status]}
           </IonBadge>
         </div>
@@ -101,9 +88,7 @@ const PackageCardComponent: React.FC<PackageCardProps> = ({
             <IonIcon icon={scaleOutline} aria-hidden="true" />
             <span>Peso</span>
           </dt>
-          <dd className="package-card__meta-value">
-            {packageData.weightKg.toFixed(1)} kg
-          </dd>
+          <dd className="package-card__meta-value">{packageData.weightKg.toFixed(1)} kg</dd>
         </div>
 
         <div className="package-card__meta-item">
@@ -112,14 +97,16 @@ const PackageCardComponent: React.FC<PackageCardProps> = ({
             <span>Registro</span>
           </dt>
           <dd className="package-card__meta-value">
-            <time dateTime={packageData.timestamp.toISOString()}>
-              {formattedTime}
-            </time>
+            <time dateTime={packageData.timestamp.toISOString()}>{formattedTime}</time>
           </dd>
         </div>
       </dl>
 
-      <div className="package-card__actions" role="group" aria-label={`Acciones de inspección para ${packageData.trackingCode}`}>
+      <div
+        className="package-card__actions"
+        role="group"
+        aria-label={`Acciones de inspección para ${packageData.trackingCode}`}
+      >
         <IonButton
           type="button"
           expand="block"
