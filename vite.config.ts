@@ -28,8 +28,8 @@ export default defineConfig(({ mode }) => {
   const isTestMode = mode === 'test';
   const env = isTestMode ? {} : loadEnv(mode, process.cwd(), '');
 
-  const supabaseUrl = isTestMode ? '' : (env.VITE_SUPABASE_URL ?? env.SUPABASE_URL ?? '').trim();
-  const supabaseAnonKey = isTestMode ? '' : (env.VITE_SUPABASE_ANON_KEY ?? env.SUPABASE_ANON_KEY ?? '').trim();
+  const supabaseUrl = isTestMode ? '' : (env.VITE_SUPABASE_URL || env.SUPABASE_URL || '').trim();
+  const supabaseAnonKey = isTestMode ? '' : (env.VITE_SUPABASE_ANON_KEY || env.SUPABASE_ANON_KEY || '').trim();
 
   return {
     plugins: [react(), legacy(), copyRobotsTxtPlugin()],

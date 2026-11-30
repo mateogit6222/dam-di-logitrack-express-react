@@ -21,8 +21,8 @@ import '@ionic/react/css/text-transformation.css';
 import '@ionic/react/css/flex-utils.css';
 import '@ionic/react/css/display.css';
 
-/* Industrial Dark Mode always active for low-light warehouse operations */
-import '@ionic/react/css/palettes/dark.always.css';
+/* Ionic Dark Mode following system preference */
+import '@ionic/react/css/palettes/dark.system.css';
 
 /* Theme variables and global WCAG 2.1 AA styles */
 import './theme/variables.css';

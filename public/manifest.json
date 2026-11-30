@@ -1,6 +1,6 @@
 {
   "short_name": "LogiTrack",
-  "name": "LogiTrack Express — Terminal de Clasificación",
+  "name": "LogiTrack Express · Cinta",
   "icons": [
     {
       "src": "/favicon.png",
@@ -10,6 +10,6 @@
   ],
   "start_url": "/",
   "display": "standalone",
-  "theme_color": "#0b1120",
-  "background_color": "#0b1120"
+  "theme_color": "#0054e9",
+  "background_color": "#ffffff"
 }

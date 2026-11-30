@@ -30,13 +30,13 @@ describe('package.service pure operations', () => {
   });
 
   it('filters packages by tracking code, destination hub and priority', () => {
-    const byTracking = filterPackages(INITIAL_PACKAGES, 'ltk-4821', 'ALL');
+    const byTracking = filterPackages(INITIAL_PACKAGES, 'ltk-1042', 'ALL');
     expect(byTracking).toHaveLength(1);
-    expect(byTracking[0]?.trackingCode).toBe('LTK-4821-ES');
+    expect(byTracking[0]?.trackingCode).toBe('LTK-1042-ES');
 
-    const byHubAndPriority = filterPackages(INITIAL_PACKAGES, 'zaragoza', 'CRITICAL');
+    const byHubAndPriority = filterPackages(INITIAL_PACKAGES, 'bcn-hub', 'STANDARD');
     expect(byHubAndPriority).toHaveLength(1);
-    expect(byHubAndPriority[0]?.trackingCode).toBe('LTK-9034-ES');
+    expect(byHubAndPriority[0]?.trackingCode).toBe('LTK-1089-ES');
 
     const noMatches = filterPackages(INITIAL_PACKAGES, 'UNKNOWN-999', 'LOW');
     expect(noMatches).toHaveLength(0);
@@ -44,19 +44,22 @@ describe('package.service pure operations', () => {
 });
 
 describe('PackageCard presentational contract', () => {
-  it('emits onStatusChange with id and newStatus and disables the active state button', () => {
+  it('renders compact row and emits onStatusChange with id and newStatus', () => {
     const sample: WarehousePackage = {
       id: 'test-uuid-1',
       trackingCode: 'LTK-9999-ES',
-      destinationHub: 'Madrid-Barajas Hub',
+      destinationHub: 'MAD-HUB-01',
       weightKg: 10.5,
       priority: 'CRITICAL',
       status: 'INSPECTED',
-      timestamp: new Date('2026-11-20T09:00:00Z'),
+      timestamp: new Date('2026-11-22T09:00:00Z'),
     };
     const onStatusChange = vi.fn();
 
     render(<PackageCard packageData={sample} onStatusChange={onStatusChange} />);
+
+    expect(screen.getByText('LTK-9999-ES · MAD-HUB-01')).toBeInTheDocument();
+    expect(screen.getByText('Peso: 10.5 kg')).toBeInTheDocument();
 
     const inspectBtn = screen.getByLabelText('Marcar paquete LTK-9999-ES como inspeccionado') as HTMLIonButtonElement;
     const rejectBtn = screen.getByLabelText('Marcar paquete LTK-9999-ES como rechazado') as HTMLIonButtonElement;
@@ -169,39 +172,45 @@ describe('usePackages Supabase integration and memory fallback', () => {
 });
 
 describe('HomePage Parent-Child reactive flow', () => {
-  it('renders initial packages, filters to empty state, and updates package status', () => {
+  it('renders Angular-aligned conveyor layout, filters by search and priority, and updates status', () => {
     vi.useFakeTimers();
     render(<HomePage />);
 
-    expect(screen.getByText('LogiTrack Express')).toBeInTheDocument();
-    expect(screen.getByText('LTK-4821-ES')).toBeInTheDocument();
-    expect(screen.getByText('Modo local')).toBeInTheDocument();
+    expect(screen.getByText('LogiTrack Express · Cinta')).toBeInTheDocument();
+    expect(screen.getByText('LTK-1042-ES · MAD-HUB-01')).toBeInTheDocument();
+    expect(screen.getByText('Peso: 14.5 kg')).toBeInTheDocument();
+    expect(screen.queryByText('Modo local')).not.toBeInTheDocument();
 
     const inspectFirstBtn = screen.getByLabelText(
-      'Marcar paquete LTK-4821-ES como inspeccionado',
+      'Marcar paquete LTK-1042-ES como inspeccionado',
     ) as HTMLIonButtonElement;
     expect(inspectFirstBtn.disabled).toBe(false);
 
     fireEvent.click(inspectFirstBtn);
     expect(inspectFirstBtn.disabled).toBe(true);
 
+    const prioritySelect = screen.getByLabelText('Filtrar paquetes por prioridad');
+    fireEvent(prioritySelect, new CustomEvent('ionChange', { detail: { value: 'STANDARD' } }));
+    expect(screen.queryByText('LTK-1042-ES · MAD-HUB-01')).not.toBeInTheDocument();
+    expect(screen.getByText('LTK-1089-ES · BCN-HUB-02')).toBeInTheDocument();
+
     const searchbar = screen.getByLabelText('Buscar paquete por código de seguimiento o centro de destino');
     fireEvent(searchbar, new CustomEvent('ionInput', { detail: { value: 'NO-EXISTE-999' } }));
 
     act(() => {
-      vi.advanceTimersByTime(300);
+      vi.advanceTimersByTime(250);
     });
 
-    expect(screen.getByText('No se encontraron paquetes con los filtros actuales')).toBeInTheDocument();
+    expect(screen.getByText('No hay paquetes que coincidan con el filtro actual.')).toBeInTheDocument();
 
-    const resetFiltersBtn = screen.getByLabelText('Restablecer filtros de búsqueda y prioridad');
-    fireEvent.click(resetFiltersBtn);
+    fireEvent(searchbar, new CustomEvent('ionClear'));
+    fireEvent(prioritySelect, new CustomEvent('ionChange', { detail: { value: 'ALL' } }));
 
     act(() => {
-      vi.advanceTimersByTime(300);
+      vi.advanceTimersByTime(250);
     });
 
-    expect(screen.getByText('LTK-4821-ES')).toBeInTheDocument();
+    expect(screen.getByText('LTK-1042-ES · MAD-HUB-01')).toBeInTheDocument();
     vi.useRealTimers();
   });
 });
